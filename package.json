@@ -1,0 +1,20 @@
+{
+  "name": "evidence-keboola-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "evidence dev",
+    "build": "evidence build",
+    "build:strict": "evidence build:strict",
+    "preview": "evidence preview",
+    "sources": "evidence sources",
+    "serve": "node server.js"
+  },
+  "dependencies": {
+    "@evidence-dev/evidence": "^40.0.0",
+    "@evidence-dev/core-components": "^4.0.0",
+    "@evidence-dev/csv": "^1.0.0",
+    "express": "^4.21.0"
+  }
+}
