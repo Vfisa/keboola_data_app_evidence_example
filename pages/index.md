@@ -1,75 +1,57 @@
-# AI Transformation Assessment Dashboard
+# AI Transformation Assessment
 
-_Powered by Evidence.dev — deployed on Keboola_
+_Evidence on Keboola: queried live from Keboola Storage through the Query Service._
 
-```sql ai_readiness
-select * from keboola.ai_readiness
-```
-
-```sql latest_year
-select * from keboola.ai_readiness where year = 2025
+```sql readiness
+-- Keboola tables are untyped (text) by default, so cast once here.
+select
+  industry,
+  cast(year as int64) as year,
+  cast(tokenizability as float64) as tokenizability,
+  cast(testability as float64) as testability,
+  cast(accountability as float64) as accountability,
+  cast(ai_readiness_score as int64) as ai_readiness_score,
+  cast(employees_surveyed as int64) as employees_surveyed
+from `in_c_evidence_test`.`ai_readiness`
 ```
 
 ```sql adoption
-select * from keboola.adoption_timeline
+select
+  parse_date('%Y-%m', month) as month,
+  cast(ai_tools_adopted as int64) as ai_tools_adopted,
+  cast(automation_rate_pct as float64) as automation_rate_pct,
+  cast(cost_savings_k as float64) as cost_savings_k,
+  cast(client_satisfaction as float64) as client_satisfaction
+from `in_c_evidence_test`.`adoption_timeline`
 ```
 
-## Industry AI Readiness (2025)
+```sql latest_year
+select * from {{readiness}} where year = 2025
+```
 
-<BarChart
-  data={latest_year}
-  x=industry
-  y=ai_readiness_score
-  swapXY=true
-  sort=true
-  colorPalette={['#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#eff6ff', '#f0f9ff']}
-/>
+{% big_value data="adoption" value="max(cost_savings_k)" title="Cost savings ($K)" fmt="num0" /%}
+{% big_value data="adoption" value="max(automation_rate_pct)" title="Automation rate (%)" fmt="num0" /%}
+{% big_value data="adoption" value="max(ai_tools_adopted)" title="AI tools adopted" fmt="num0" /%}
 
-## AI Adaptation Triad — by Industry
+## Industry AI readiness (2025)
 
-The three dimensions of AI susceptibility: **Tokenizability**, **Testability**, and **Accountability**.
+{% horizontal_bar_chart data="latest_year" y="industry" x="sum(ai_readiness_score)" /%}
 
-<DataTable data={latest_year} rows=all>
-  <Column id=industry title="Industry" />
-  <Column id=tokenizability title="Tokenizability" fmt="0.0" />
-  <Column id=testability title="Testability" fmt="0.0" />
-  <Column id=accountability title="Accountability" fmt="0.0" />
-  <Column id=ai_readiness_score title="Readiness Score" fmt="0" />
-  <Column id=employees_surveyed title="Surveyed" fmt="#,##0" />
-</DataTable>
+## AI adaptation triad by industry
 
-## Adoption Over Time
+{% table data="latest_year" %}
+    {% dimension value="industry" /%}
+    {% measure value="avg(tokenizability)" fmt="num1" /%}
+    {% measure value="avg(testability)" fmt="num1" /%}
+    {% measure value="avg(accountability)" fmt="num1" /%}
+    {% measure value="sum(ai_readiness_score)" fmt="num0" /%}
+    {% measure value="sum(employees_surveyed)" fmt="num0" /%}
+{% /table %}
 
-<LineChart
-  data={adoption}
-  x=month
-  y={['ai_tools_adopted', 'automation_rate_pct']}
-  yAxisTitle="Count / %"
-  y2=cost_savings_k
-  y2AxisTitle="Cost Savings ($K)"
-  colorPalette={['#2563eb', '#10b981', '#f59e0b']}
-/>
+## Adoption over time
 
-<BigValue
-  data={adoption}
-  value=cost_savings_k
-  title="Latest Cost Savings"
-  fmt="$#,##0K"
-/>
+{% line_chart data="adoption" x="month" y="sum(automation_rate_pct)" /%}
 
-<BigValue
-  data={adoption}
-  value=automation_rate_pct
-  title="Automation Rate"
-  fmt="#0'%'"
-/>
+{% bar_chart data="adoption" x="month" y="sum(cost_savings_k)" /%}
 
-<BigValue
-  data={adoption}
-  value=ai_tools_adopted
-  title="AI Tools Adopted"
-/>
-
----
-
-[View Triad Details →](/triad)
+[Year-over-year details →](/triad)

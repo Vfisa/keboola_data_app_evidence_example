@@ -1,0 +1,4 @@
+type: keboola
+# Inside a Keboola data app with Storage access this is a complete config.
+# BigQuery projects need the buckets you query listed for `evidence validate`:
+buckets: ["in.c-evidence_test"]

@@ -1,27 +1,23 @@
 #!/bin/bash
 set -Eeuo pipefail
 
-cd /app
-
-echo "=== Installing Node.js dependencies ==="
-npm install
-
-echo "=== Copying Keboola Input Mapping CSVs into Evidence sources ==="
-mkdir -p /app/sources/keboola/
-if [ -d /data/in/tables ] && [ "$(ls -A /data/in/tables/*.csv 2>/dev/null)" ]; then
-    cp /data/in/tables/*.csv /app/sources/keboola/
-    echo "Copied CSV files:"
-    ls -la /app/sources/keboola/
+# Set EVIDENCE_VERSION to a release that includes the Keboola connector,
+# or EVIDENCE_BINARY_URL to a Linux build of your own.
+case "$(uname -m)" in
+  x86_64) target=linux-x64 ;;
+  aarch64 | arm64) target=linux-arm64 ;;
+  *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+if [ -n "${EVIDENCE_BINARY_URL:-}" ]; then
+  url="$EVIDENCE_BINARY_URL"
+elif [ -n "${EVIDENCE_VERSION:-}" ]; then
+  url="https://gaamozau3jchzs3r.public.blob.vercel-storage.com/cli/v${EVIDENCE_VERSION}/evidence-${target}"
 else
-    echo "Warning: No CSV files found in /data/in/tables/"
-    echo "Make sure Input Mapping is configured in the Data App settings."
+  echo "Set EVIDENCE_VERSION or EVIDENCE_BINARY_URL in the data app's secrets." >&2
+  exit 1
 fi
 
-echo "=== Running Evidence sources (fetching data) ==="
-npm run sources
-
-echo "=== Building Evidence static site ==="
-npm run build
-
-echo "=== Build complete. Static files in /app/build/ ==="
-ls -la /app/build/ || echo "Warning: build directory not found"
+mkdir -p /app/.bin
+curl -fsSL "$url" -o /app/.bin/evidence
+chmod +x /app/.bin/evidence
+/app/.bin/evidence --version

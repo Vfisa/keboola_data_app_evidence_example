@@ -1,141 +1,53 @@
-# Evidence.dev on Keboola — Demo Data App
+# Evidence on Keboola: data app template
 
-This project demonstrates how to deploy an [Evidence.dev](https://evidence.dev) BI-as-code project as a [Keboola Python/JS Data App](https://help.keboola.com/data-apps/python-js/).
-
-## How It Works
-
-```
-┌──────────────────────────────────────────────────────────┐
-│  Keboola Python/JS Data App Container                    │
-│                                                          │
-│  0. Keboola Input Mapping:                               │
-│     Storage tables → /data/in/tables/*.csv               │
-│                                                          │
-│  1. setup.sh runs:                                       │
-│     npm install          → installs Evidence + Express   │
-│     cp CSVs              → /data/in/tables → sources/    │
-│     npm run sources      → Evidence reads the CSVs       │
-│     npm run build        → builds static HTML site       │
-│                                                          │
-│  2. supervisord starts:                                  │
-│     node server.js       → Express serves /build folder  │
-│                                                          │
-│  3. Nginx (managed by Keboola):                          │
-│     port 8888 → proxy → port 3000 (Express)              │
-│                                                          │
-│  Result: Evidence static site served at Data App URL     │
-└──────────────────────────────────────────────────────────┘
-```
-
-## Project Structure
+An [Evidence](https://evidence.dev) report that runs as a Keboola
+[Python/JS data app](https://help.keboola.com/data-apps/) and queries Keboola
+Storage **live** through the Keboola Query Service. There's no build step and no
+redeploy to refresh data: every page view reads the current tables.
 
 ```
-evidence-keboola-demo/
-├── keboola-config/                    # Required by Keboola
-│   ├── nginx/sites/default.conf       # Proxy 8888 → 3000
-│   ├── supervisord/services/app.conf  # Start Express server
-│   └── setup.sh                       # Install + copy CSVs + build Evidence
-├── pages/                             # Evidence markdown pages
-│   ├── index.md                       # Dashboard homepage
-│   └── triad.md                       # Detailed analysis page
-├── sources/                           # Evidence data sources
-│   └── keboola/
-│       ├── connection.yaml            # CSV connector config
-│       ├── ai_readiness.csv           # Sample data (replaced at deploy by Input Mapping)
-│       └── adoption_timeline.csv      # Sample data (replaced at deploy by Input Mapping)
-├── evidence.config.yaml               # Evidence plugin config
-├── package.json                       # Node dependencies
-├── server.js                          # Express static file server
-└── README.md
+Keboola data app container
+├── setup.sh       downloads the Evidence binary
+├── supervisord    runs `evidence serve` on 127.0.0.1:3000
+└── nginx :8888    proxies to Evidence and answers Keboola's startup POST /
+        │
+        └── connection.yaml (type: keboola) → Query Service → the app's workspace
 ```
 
-## Deploying to Keboola
+## Deploy
 
-### Step 1 — Push to GitHub
+1. Copy this repository: use it as a template, or fork it.
+2. In Keboola: **Data Apps → Create Data App → Python/JS**, and point it at your copy.
+3. **Advanced Settings → Storage Access**: turn it on. Don't add writable tables.
+4. **Authentication**: choose an identity provider or a password.
+5. **Secrets**: set `EVIDENCE_VERSION` to an Evidence release that includes the
+   Keboola connector, or `EVIDENCE_BINARY_URL` to a Linux build. Optionally set
+   `EVIDENCE_TELEMETRY_DISABLED` = `1`.
+6. Deploy.
 
-```bash
-git init
-git add .
-git commit -m "Initial Evidence + Keboola demo"
-git remote add origin https://github.com/YOUR_USER/evidence-keboola-demo.git
-git push -u origin main
-```
+Every signed-in viewer can query any table the app's workspace can read, not only
+the ones on these pages. Restrict who can open the app.
 
-### Step 2 — Create Data App in Keboola
+## Write your own pages
 
-1. Go to **Data Apps** → **Create Data App**
-2. Choose **Python/JS** as the type
-3. Enter your GitHub repository URL
-4. Select branch `main`
-5. (If private repo) Enable **Private repository** and add credentials
-6. Click **Deploy**
+Pages live in `pages/` as Markdown with SQL. Queries use the SQL of the project's
+backend: these examples are for **BigQuery**, where bucket `in.c-evidence_test`
+is the dataset `in_c_evidence_test`. On **Snowflake** write
+`"in.c-evidence_test"."ai_readiness"` instead.
 
-First deployment will take a few minutes as Evidence installs, fetches data, and builds.
+Keboola tables are untyped (text) unless you define column types, so cast numbers
+and dates in the query, as `pages/index.md` does.
 
-### Step 3 — Refresh Data
+Preview locally with the Evidence CLI and a `connection.yaml` that points at a
+workspace. See the
+[Keboola connector docs](https://docs.evidence.dev/direct-connectors/keboola).
 
-Evidence builds data at deploy time. To refresh:
+## Files
 
-- **Manual**: Click **Redeploy** in the Data App configuration
-- **Automated**: Set up a Keboola Flow to trigger redeployment on a schedule
-
-## Connecting to Real Data Sources
-
-This demo uses CSV files, but Evidence supports many databases. To connect to a warehouse:
-
-1. Replace or add a source in `sources/` (e.g., `sources/my_snowflake/connection.yaml`)
-2. Add database credentials as **Secrets** in the Keboola Data App config:
-
-   | Key                                        | Value                |
-   |--------------------------------------------|----------------------|
-   | `#EVIDENCE_SOURCE__my_snowflake__account`   | `your-account`       |
-   | `#EVIDENCE_SOURCE__my_snowflake__username`  | `your-user`          |
-   | `#EVIDENCE_SOURCE__my_snowflake__password`  | `your-password`      |
-   | `#EVIDENCE_SOURCE__my_snowflake__database`  | `your-database`      |
-   | `#EVIDENCE_SOURCE__my_snowflake__warehouse` | `your-warehouse`     |
-
-   The `#` prefix encrypts the value. Keboola strips the `#` and makes the variable
-   available as an environment variable, which Evidence reads automatically.
-
-3. Add the corresponding Evidence plugin to `package.json` and `evidence.config.yaml`
-4. Push and redeploy
-
-## How Data Flows from Keboola to Evidence
-
-This project uses **Keboola Input Mapping** as its data source:
-
-1. Configure **Input Mapping** in the Data App settings to select Storage tables
-2. Keboola loads them as CSV files into `/data/in/tables/` before the app starts
-3. `setup.sh` copies those CSVs into Evidence's `sources/keboola/` directory
-4. Evidence reads them via its CSV connector and builds pages from the data
-
-The CSV filenames become table names in Evidence SQL. For example, if your
-Input Mapping produces `/data/in/tables/ai_readiness.csv`, you query it as:
-
-```sql
-select * from keboola.ai_readiness
-```
-
-To refresh data: update the source tables in Keboola Storage, then **Redeploy**
-the Data App (or trigger redeployment via a Flow).
-
-## Local Development
-
-```bash
-npm install
-npm run sources
-npm run dev
-# Opens at http://localhost:3000
-```
-
-## Key Design Decisions
-
-- **Express instead of pure Nginx**: Keboola sends a POST request to `/` on startup.
-  Static file serving doesn't handle POST, so a thin Express layer ensures the
-  health check passes while serving the same static files.
-
-- **Build at deploy time**: Evidence queries run during `setup.sh`, not at runtime.
-  This means fast page loads but data is a snapshot from the last deploy.
-
-- **CSV demo data**: Easily replaceable with any Evidence-supported data source
-  (Snowflake, BigQuery, Postgres, DuckDB, etc.) by adding the plugin and secrets.
+| Path | Purpose |
+| --- | --- |
+| `connection.yaml` | `type: keboola`. Everything else comes from the data app. |
+| `keboola-config/setup.sh` | Downloads the Evidence binary for the container's architecture. |
+| `keboola-config/supervisord/services/app.conf` | Starts `evidence serve`. |
+| `keboola-config/nginx/sites/default.conf` | Port 8888 → Evidence, plus Keboola's startup check. |
+| `pages/` | The report. |
