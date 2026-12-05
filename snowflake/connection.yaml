@@ -1,0 +1,5 @@
+type: keboola
+# Inside a Keboola data app with Storage Access on, `type: keboola` is a complete
+# config: token, workspace, branch and Query Service URL come from the app.
+# On Snowflake, `buckets` is optional (default: every schema the workspace can read).
+buckets: ["in.c-evidence_test"]

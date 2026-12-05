@@ -1,0 +1,7 @@
+# Keboola's Python/JS data app image needs a dependency manifest to build.
+# Evidence runs as a downloaded binary (keboola-config/setup.sh), so there is nothing to install.
+[project]
+name = "evidence-keboola-app"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = []

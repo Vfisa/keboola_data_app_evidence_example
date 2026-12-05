@@ -1,0 +1,5 @@
+type: keboola
+# Inside a Keboola data app with Storage Access on, `type: keboola` is a complete
+# config: token, workspace, branch and Query Service URL come from the app.
+# BigQuery projects must list the buckets Evidence catalogs (for `evidence validate`).
+buckets: ["in.c-evidence_test"]
