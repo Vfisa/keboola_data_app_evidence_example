@@ -34,7 +34,7 @@ The report (an AI transformation assessment) has two pages:
 | `keboola-config/setup.sh` | Downloads Evidence and links `/app/project` to the right report. |
 | `keboola-config/supervisord/services/app.conf` | Starts `evidence serve --project /app/project`. |
 | `keboola-config/nginx/sites/default.conf` | Port 8888 → Evidence, plus Keboola's startup check. |
-| `pyproject.toml`, `package.json` | Empty manifests for the data app image build. Nothing is installed. |
+| `pyproject.toml`, `uv.lock` | Empty Python project the data app image build requires. Nothing is installed. |
 
 The two reports are identical apart from SQL: the Query Service passes SQL to the
 project's backend unchanged, so a page is written for one backend.

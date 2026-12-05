@@ -1,4 +1,4 @@
-# Keboola's Python/JS data app image needs a dependency manifest to build.
+# The Keboola Python/JS data app image build needs pyproject.toml + uv.lock.
 # Evidence runs as a downloaded binary (keboola-config/setup.sh), so there is nothing to install.
 [project]
 name = "evidence-keboola-app"

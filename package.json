@@ -1,6 +1,0 @@
-{
-	"name": "evidence-keboola-app",
-	"version": "0.1.0",
-	"private": true,
-	"description": "Evidence runs as a downloaded binary (keboola-config/setup.sh); no npm dependencies."
-}
