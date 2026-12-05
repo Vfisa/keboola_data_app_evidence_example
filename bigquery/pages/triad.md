@@ -4,6 +4,8 @@
 select
   industry,
   cast(year as int64) as year,
+  -- button_group filters send text ('2025'), so filter on a text copy of the year.
+  cast(year as string) as survey_year,
   cast(tokenizability as float64) as tokenizability,
   cast(testability as float64) as testability,
   cast(ai_readiness_score as int64) as ai_readiness_score
@@ -46,8 +48,8 @@ where a.year = 2024 and b.year = 2025
     id="year"
     title="Survey year"
     data="readiness"
-    value_column="year"
-    initial_value=2025
+    value_column="survey_year"
+    initial_value="2025"
 /%}
 
 {% bubble_chart

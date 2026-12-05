@@ -4,6 +4,9 @@
 select
   "industry" as "industry",
   "year"::integer as "year",
+  -- button_group filters send text ('2025') and an unquoted column name,
+  -- so filter on a text copy of the year named in uppercase (SURVEY_YEAR).
+  "year"::varchar as survey_year,
   "tokenizability"::float as "tokenizability",
   "testability"::float as "testability",
   "ai_readiness_score"::integer as "ai_readiness_score"
@@ -46,8 +49,8 @@ where a."year" = 2024 and b."year" = 2025
     id="year"
     title="Survey year"
     data="readiness"
-    value_column="year"
-    initial_value=2025
+    value_column="SURVEY_YEAR"
+    initial_value="2025"
 /%}
 
 {% bubble_chart
