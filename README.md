@@ -8,8 +8,8 @@ reads the current tables.
 
 ```
 Keboola data app container
-├── setup.sh       downloads the Evidence binary, picks bigquery/ or snowflake/
-├── supervisord    runs `evidence serve` on 127.0.0.1:3000
+├── setup.sh       (image build) downloads the Evidence binary
+├── supervisord    start.sh picks bigquery/ or snowflake/, runs `evidence serve` on 127.0.0.1:3000
 └── nginx :8888    proxies to Evidence and answers Keboola's startup POST /
         │
         └── connection.yaml (type: keboola) → Query Service → the app's workspace
@@ -31,8 +31,9 @@ The report (an AI transformation assessment) has two pages:
 | `sample/` | The two CSV tables and [where to upload them](sample/README.md). |
 | `bigquery/` | The report for BigQuery projects: `connection.yaml` + `pages/`. |
 | `snowflake/` | The same report in Snowflake SQL. |
-| `keboola-config/setup.sh` | Downloads Evidence and links `/app/project` to the right report. |
-| `keboola-config/supervisord/services/app.conf` | Starts `evidence serve --project /app/project`. |
+| `keboola-config/setup.sh` | Runs during the image build: downloads Evidence. Runtime variables aren't available here. |
+| `keboola-config/start.sh` | Runs at start: detects the project's backend and serves `bigquery/` or `snowflake/`. |
+| `keboola-config/supervisord/services/app.conf` | Runs `start.sh`. |
 | `keboola-config/nginx/sites/default.conf` | Port 8888 → Evidence, plus Keboola's startup check. |
 | `pyproject.toml`, `uv.lock` | Empty Python project the data app image build requires. Nothing is installed. |
 
